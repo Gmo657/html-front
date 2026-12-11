@@ -1107,6 +1107,7 @@ function sound(kind){
     else if(kind==='boat')tone(170,0.22,'sine',0.03,110,0);
     else if(kind==='win'){tone(392,0.2,'sine',0.045,0,0);tone(494,0.2,'sine',0.045,0,0.11);tone(587,0.42,'sine',0.045,0,0.22);}
     else if(kind==='lose')tone(240,0.34,'sine',0.045,110,0);
+    else if(kind==='lost'){tone(300,0.16,'triangle',0.05,150,0);tone(190,0.28,'triangle',0.045,105,0.15);}
   }catch(err){}
 }
 
@@ -1432,7 +1433,7 @@ function doAttack(from,to,r,bySlot,remote){
   var cap=atk>def;
   for(j=0;j<srcs.length&&j<3;j++)pushFx(srcs[j][0],to,cap&&j===0);
   if(isHost&&mode==='host'){
-    for(j=0;j<srcs.length&&j<3;j++)broadcast({t:'fx',f:srcs[j][0],to:to,cap:cap&&j===0});
+    for(j=0;j<srcs.length&&j<3;j++)broadcast({t:'fx',f:srcs[j][0],to:to,cap:cap&&j===0,by:bySlot});
   }
   if(cap){
     var best=srcs[0];
@@ -1451,6 +1452,7 @@ function doAttack(from,to,r,bySlot,remote){
     else if(prevOwn===mySlot)pushEvent(ownerName(bySlot)+' prend '+targetName,'#ff8f8f');
   }
   if(bySlot===mySlot)sound(cap?'cap':'atk');
+  else if(cap&&prevOwn===mySlot)sound('lost');
   checkEnd();
   if(bySlot===mySlot){
     if(cap)flashHint('Province prise et rattachée : '+targetName);
@@ -1943,7 +1945,7 @@ function onHostData(d){
     applyMerge(d.a|0,d.b|0);
   }else if(d.t==='fx'){
     pushFx(d.f|0,d.to|0,d.cap);
-    sound(d.cap?'cap':'atk');
+    sound(d.cap?(d.by===mySlot?'cap':'lost'):'atk');
   }else if(d.t==='end'){
     endGame(d.w|0,true);
   }else if(d.t==='full'){
