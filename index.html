@@ -563,21 +563,37 @@ function drawMini(){
 }
 
 function drawLabels(){
-  if(view.k<0.5)return;
-  var drawn=0;
+  if(view.k<0.35)return;
+  var fs=Math.round(clamp(9+(view.k-0.35)*5,9,16));
+  var off=7+Math.min(5,view.k*4)+fs*0.85;
   ctx.save();
+  ctx.font='700 '+fs+'px -apple-system,Segoe UI,Roboto,sans-serif';
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='700 10px -apple-system,Segoe UI,Roboto,sans-serif';
-  for(var i=0;i<provs.length&&drawn<60;i++){
-    var p=provs[i];
-    if(!p||p.cells.length<18)continue;
-    var sx=p.cx*view.k+view.x, sy=p.cy*view.k+view.y;
-    if(sx<-40||sy<-20||sx>cssW+40||sy>cssH+20)continue;
-    ctx.lineWidth=2.5;
-    ctx.strokeStyle='rgba(255,255,255,.55)';
-    ctx.strokeText(p.name,sx,sy);
-    ctx.fillStyle='rgba(15,23,42,.62)';
-    ctx.fillText(p.name,sx,sy);
+  var cands=[], i, p, sx, sy;
+  for(i=0;i<provs.length;i++){
+    p=provs[i];
+    if(!p||p.cells.length<12)continue;
+    sx=p.cx*view.k+view.x;sy=p.cy*view.k+view.y-off;
+    if(sx<-70||sy<-26||sx>cssW+70||sy>cssH+26)continue;
+    cands.push({i:i,p:p,x:sx,y:sy});
+  }
+  cands.sort(function(a,b){return b.p.cells.length-a.p.cells.length;});
+  var boxes=[], drawn=0, c, it, tw, th, bx, by, clash, k2, o;
+  for(c=0;c<cands.length&&drawn<70;c++){
+    it=cands[c];
+    tw=ctx.measureText(it.p.name).width+4;th=fs+4;
+    bx=it.x-tw/2;by=it.y-th/2;clash=false;
+    for(k2=0;k2<boxes.length;k2++){
+      o=boxes[k2];
+      if(bx+tw*0.25<o.x2&&bx+tw*0.75>o.x1&&by+th*0.3<o.y2&&by+th*0.7>o.y1){clash=true;break;}
+    }
+    if(clash)continue;
+    boxes.push({x1:bx,y1:by,x2:bx+tw,y2:by+th});
+    ctx.lineWidth=Math.max(2.4,fs*0.28);
+    ctx.strokeStyle='rgba(5,10,18,.78)';
+    ctx.strokeText(it.p.name,it.x,it.y);
+    ctx.fillStyle=own[it.i]===mySlot?'#ffffff':'rgba(233,239,251,.93)';
+    ctx.fillText(it.p.name,it.x,it.y);
     drawn++;
   }
   ctx.restore();
