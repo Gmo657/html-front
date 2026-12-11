@@ -177,7 +177,7 @@ var players=[];
 var mode='menu', mySlot=1, myName='Joueur';
 var gameTime=0, speed=1, paused=false, over=false, winner=0, started=false;
 var selected=-1, hoverId=-1, ratio=0.6;
-var dirty=true, fxList=[], flashes=[], boats=[], boatSeq=1;
+var dirty=true, fxList=[], flashes=[], boats=[], boatSeq=1, logList=[];
 var view={x:0,y:0,k:1}, userZoomed=false;
 var lastSync=0, botAcc=0, lastHud=0;
 var soundOn=true, actx=null;
@@ -724,6 +724,30 @@ function showTip(pt,id){
   tipEl.style.top=pt.y+'px';
 }
 
+function pushEvent(txt,col){
+  logList.push({txt:txt,col:col||'#e2e8f0',t0:performance.now()});
+  if(logList.length>4)logList.shift();
+}
+function drawLog(){
+  var now=performance.now(), y=10, shown=0;
+  ctx.save();
+  ctx.font='600 11px -apple-system,Segoe UI,Roboto,sans-serif';
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  for(var i=logList.length-1;i>=0&&shown<4;i--){
+    var e=logList[i], age=(now-e.t0)/1000;
+    if(age>10)continue;
+    var a=age>6?Math.max(0,1-(age-6)/4):1;
+    var w=ctx.measureText(e.txt).width+18;
+    ctx.globalAlpha=a*0.92;
+    ctx.fillStyle='rgba(5,10,18,.74)';
+    ctx.fillRect(8,y,w,20);
+    ctx.fillStyle=e.col;
+    ctx.fillText(e.txt,17,y+10);
+    y+=24;shown++;
+  }
+  ctx.restore();
+}
+
 /* ---------- rendu ---------- */
 function pushFx(from,to,cap){
   if(!provs[from]||!provs[to])return;
@@ -813,6 +837,7 @@ function draw(now){
   drawBoats(now);
   drawLabels();
   drawMini();
+  drawLog();
 }
 
 function drawBoats(now){
@@ -1090,13 +1115,14 @@ function landBoat(b){
   if(own[to]===b.slot){trp[to]=Math.min(500,trp[to]+b.tp);dirty=true;return;}
   var atk=b.tp*(0.9+Math.random()*0.2);
   var def=trp[to]*(0.98+Math.random()*0.08);
-  var cap=atk>def;
+  var cap=atk>def, prevOwn=own[to];
   flashes.push({x:provs[to].cx,y:provs[to].cy,t0:performance.now()});
   if(cap){
     own[to]=b.slot;
     trp[to]=Math.min(500,Math.max(1,(atk-def)*0.9));
     coalesceOwn(b.slot);
-    if(b.slot===mySlot){sound('cap');flashHint('Débarquement réussi : '+provs[to].name);}
+    if(b.slot===mySlot){sound('cap');flashHint('Débarquement réussi : '+provs[to].name);pushEvent('Débarquement réussi : '+provs[to].name,'#7ee0a1');}
+    else if(prevOwn===mySlot)pushEvent('Débarquement ennemi : '+provs[to].name,'#ff8f8f');
   }else{
     trp[to]=Math.max(0,def-atk*0.85);
     if(b.slot===mySlot){sound('atk');flashHint('Débarquement repoussé.');}
@@ -1180,6 +1206,7 @@ function coalesceAll(){
 function doAttack(from,to,r,bySlot,remote){
   if(to<0||!provs[to])return false;
   if(own[to]===bySlot)return false;
+  var prevOwn=own[to];
   r=clamp(Number(r)||0.6,0.05,1);
   var adj=provs[to].adj, srcs=[], total=0, i, j;
   for(i=0;i<adj.length;i++){
@@ -1211,6 +1238,10 @@ function doAttack(from,to,r,bySlot,remote){
   }else{
     trp[to]=Math.max(0,def-atk*0.85);
     dirty=true;
+  }
+  if(cap&&prevOwn!==bySlot){
+    if(bySlot===mySlot)pushEvent('Vous prenez '+targetName,'#7ee0a1');
+    else if(prevOwn===mySlot)pushEvent(ownerName(bySlot)+' prend '+targetName,'#ff8f8f');
   }
   if(bySlot===mySlot)sound(cap?'cap':'atk');
   checkEnd();
