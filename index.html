@@ -858,9 +858,20 @@ function draw(now){
       if(own[tid]===mySlot)continue;
       var tp=provs[tid];
       var tx=view.x+tp.cx*view.k, ty=view.y+tp.cy*view.k;
-      ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.4;ctx.setLineDash([3,4]);
+      var sent=attackPower(tid,mySlot,ratio), defv=trp[tid];
+      var ring=sent>defv*1.05?'rgba(126,224,161,.9)':(sent>=defv*0.88?'rgba(245,196,81,.9)':'rgba(255,143,143,.9)');
+      ctx.strokeStyle=ring;ctx.lineWidth=1.8;ctx.setLineDash([3,4]);
       ctx.beginPath();ctx.arc(tx,ty,10,0,6.2832);ctx.stroke();
       ctx.setLineDash([]);
+      if(view.k>=0.5){
+        var dlab=String(Math.round(defv));
+        ctx.font='600 9px system-ui,sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='bottom';
+        ctx.lineWidth=2.4;ctx.strokeStyle='rgba(4,9,16,.85)';
+        ctx.strokeText(dlab,tx,ty-11);
+        ctx.fillStyle=ring;
+        ctx.fillText(dlab,tx,ty-11);
+      }
     }
   }
   drawBoats(now);
@@ -1231,6 +1242,19 @@ function coalesceAll(){
   var cnt=new Array(MAXP+1).fill(0);
   for(var i=0;i<provs.length;i++){var o=own[i];if(o)cnt[o]++;}
   for(var sl=1;sl<=MAXP;sl++)if(cnt[sl]>1)coalesceOwn(sl);
+}
+function attackPower(to,bySlot,r){
+  var adj=provs[to]?provs[to].adj:[], total=0, i;
+  r=clamp(Number(r)||0.6,0.05,1);
+  for(i=0;i<adj.length;i++){
+    var src=adj[i];
+    if(own[src]!==bySlot||trp[src]<=2)continue;
+    var f=Math.floor(trp[src]*r);
+    if(f<1)continue;
+    if(f>=trp[src])f=trp[src]-1;
+    total+=f;
+  }
+  return total;
 }
 function doAttack(from,to,r,bySlot,remote){
   if(to<0||!provs[to])return false;
