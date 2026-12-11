@@ -33,6 +33,9 @@ header{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1p
 .tchip{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--panel);
   border:1px solid var(--line);font-size:11.5px;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tchip i{font-style:normal;opacity:.75;font-size:10.5px}
+@keyframes threatPulse{0%,100%{opacity:1}50%{opacity:.5}}
+.tchip.warn{border-color:rgba(255,143,143,.65);background:rgba(239,68,68,.16);color:#ffd3d3;
+  animation:threatPulse 1.2s ease-in-out infinite}
 .tools{display:flex;gap:4px;align-items:center}
 #clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:40px;text-align:right}
 button{font:inherit;color:var(--txt);background:var(--panel);border:1px solid var(--line);
@@ -128,6 +131,7 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
     <div class="brand">HTML <em>FRONT</em></div>
     <div id="legend"></div>
     <div class="tools">
+      <div class="tchip warn" id="threatChip" style="display:none" title="Débarquements ennemis"></div>
       <div class="tchip" id="armyChip" title="Tes soldats">⚔ 0</div>
       <div id="clock">00:00</div>
       <button class="iconbtn" id="btnSound" title="Son">🔊</button>
@@ -184,6 +188,7 @@ var mode='menu', mySlot=1, myName='Joueur';
 var gameTime=0, speed=1, paused=false, over=false, winner=0, started=false;
 var selected=-1, hoverId=-1, ratio=0.6;
 var dirty=true, fxList=[], flashes=[], boats=[], boatSeq=1, logList=[];
+var threats=[], warnedBoats={};
 var view={x:0,y:0,k:1}, userZoomed=false;
 var lastSync=0, botAcc=0, lastHud=0;
 var soundOn=true, actx=null;
@@ -880,6 +885,7 @@ function draw(now){
     }
   }
   drawBoats(now);
+  drawThreats(now);
   drawLabels();
   drawMini();
   drawLog();
@@ -944,6 +950,90 @@ function drawBoats(now){
     ctx.fillRect(x-tw/2,y-L-15,tw,13);
     ctx.fillStyle='#fff';
     ctx.fillText(label,x,y-L-4);
+  }
+}
+
+/* ---------- alerte de débarquement ---------- */
+function boatEta(b){
+  var tgt=provs[b.target];
+  if(!tgt)return -1;
+  if(b.path&&b.path.length>1&&b.seg<b.path.length-1){
+    var d=0,x=b.x,y=b.y;
+    for(var i=b.seg+1;i<b.path.length;i++){
+      var p=b.path[i];
+      d+=Math.hypot(p.x-x,p.y-y);x=p.x;y=p.y;
+    }
+    return d/(BOAT_SPEED*CELL);
+  }
+  var cp=coastPoint(b.target,b.x/CELL,b.y/CELL);
+  if(cp<0)return -1;
+  var cx=(cp%COLS+0.5)*CELL, cy=(((cp/COLS)|0)+0.5)*CELL;
+  return Math.hypot(cx-b.x,cy-b.y)/(BOAT_SPEED*CELL);
+}
+function threatsList(){
+  var out=[];
+  if(!started||over||mySlot<=0)return out;
+  for(var i=0;i<boats.length;i++){
+    var b=boats[i];
+    if(b.slot===mySlot)continue;
+    if(own[b.target]!==mySlot)continue;
+    var e=boatEta(b);
+    out.push({b:b,eta:e<0?0:e});
+  }
+  out.sort(function(a,c){return a.eta-c.eta;});
+  return out;
+}
+function etaText(s){
+  s=Math.max(0,Math.ceil(s));
+  if(s<60)return s+' s';
+  var m=Math.floor(s/60), r=s%60;
+  return (m<10?'0':'')+m+':'+(r<10?'0':'')+r;
+}
+function updateThreat(){
+  threats=threatsList();
+  var seen={}, chip=$('threatChip');
+  for(var i=0;i<threats.length;i++){
+    var b=threats[i].b;
+    seen[b.id]=1;
+    if(!warnedBoats[b.id]){
+      warnedBoats[b.id]=1;
+      var nm=provs[b.target]?provs[b.target].name:'ta côte';
+      pushEvent('Débarquement ennemi vers '+nm,'#ff8f8f');
+      if(threats.length===1){sound('atk');flashHint('Débarquement ennemi vers '+nm+' — renforce ta côte.');}
+    }
+  }
+  warnedBoats=seen;
+  if(chip){
+    if(threats.length){
+      chip.style.display='';
+      chip.innerHTML='🚢 '+threats.length+' <i>'+etaText(threats[0].eta)+'</i>';
+    }else chip.style.display='none';
+  }
+}
+function drawThreats(now){
+  if(!threats.length)return;
+  for(var i=0;i<threats.length;i++){
+    var th=threats[i], tgt=provs[th.b.target];
+    if(!tgt)continue;
+    var sx=view.x+tgt.cx*view.k, sy=view.y+tgt.cy*view.k;
+    if(sx<-40||sy<-30||sx>cssW+40||sy>cssH+30)continue;
+    var ph=(now%1100)/1100;
+    ctx.save();
+    ctx.strokeStyle='rgba(255,120,120,'+(0.75*(1-ph)).toFixed(3)+')';
+    ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.arc(sx,sy,14+ph*16,0,6.2832);ctx.stroke();
+    ctx.strokeStyle='rgba(255,120,120,.95)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.arc(sx,sy,12,0,6.2832);ctx.stroke();
+    ctx.setLineDash([]);
+    var lab='⏱ '+etaText(th.eta);
+    ctx.font='600 10px system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    var w=ctx.measureText(lab).width+10;
+    ctx.fillStyle='rgba(60,8,12,.82)';
+    ctx.fillRect(sx-w/2,sy-30,w,14);
+    ctx.fillStyle='#ffd3d3';
+    ctx.fillText(lab,sx,sy-23);
+    ctx.restore();
   }
 }
 
@@ -1457,6 +1547,7 @@ function updateHud(){
       chip.style.display='none';
     }
   }
+  updateThreat();
 }
 
 function closeOverlay(){
@@ -1916,7 +2007,10 @@ window.__HF={
   standings:standings,
   botAct:botAct,
   provInfo:function(){return provs.map(function(p){return {id:p.id,adj:p.adj.slice(),cells:p.cells,coast:p.coast.length};});},
-  route:function(f,t){var r=boatRoute(f|0,t|0);return r?r.length:0;}
+  route:function(f,t){var r=boatRoute(f|0,t|0);return r?r.length:0;},
+  updateThreat:updateThreat,
+  threats:function(){return threatsList().map(function(t){return {id:t.b.id,slot:t.b.slot,target:t.b.target,eta:Math.round(t.eta*10)/10};});},
+  etaText:etaText
 };
 })();
 </script>
