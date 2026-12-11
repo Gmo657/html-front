@@ -37,6 +37,8 @@ header{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1p
 .tchip.warn{border-color:rgba(255,143,143,.65);background:rgba(239,68,68,.16);color:#ffd3d3;
   animation:threatPulse 1.2s ease-in-out infinite}
 .tchip.warn.crit{background:rgba(239,68,68,.34);border-color:rgba(255,120,120,.95);color:#ffe6e6}
+.tchip.hot{border-color:rgba(245,196,81,.7);background:rgba(245,196,81,.14);color:#ffe9b8}
+.tchip.danger{border-color:rgba(255,120,120,.9);background:rgba(239,68,68,.22);color:#ffdede}
 .tools{display:flex;gap:4px;align-items:center}
 #clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:40px;text-align:right}
 button{font:inherit;color:var(--txt);background:var(--panel);border:1px solid var(--line);
@@ -132,6 +134,7 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
     <div class="brand">HTML <em>FRONT</em></div>
     <div id="legend"></div>
     <div class="tools">
+      <div class="tchip" id="limitChip" style="display:none" title="Temps restant">⏳ 15:00</div>
       <div class="tchip warn" id="threatChip" style="display:none" title="Débarquements ennemis"></div>
       <div class="tchip" id="armyChip" title="Tes soldats">⚔ 0</div>
       <div id="clock">00:00</div>
@@ -169,6 +172,7 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
 
 /* ---------- constantes ---------- */
 var COLS=120, ROWS=76, CELL=10, MAPW=COLS*CELL, MAPH=ROWS*CELL, MAXP=4;
+var GAME_LIMIT=900, WIN_SHARE=0.58;
 var PAL=[
   {hex:'#ef4444',h:2,  s:78,l:52},
   {hex:'#3b82f6',h:215,s:86,l:56},
@@ -190,6 +194,7 @@ var gameTime=0, speed=1, paused=false, over=false, winner=0, started=false;
 var selected=-1, hoverId=-1, ratio=0.6;
 var dirty=true, fxList=[], flashes=[], boats=[], boatSeq=1, logList=[];
 var threats=[], warnedBoats={};
+var warnDom=[false,false], warnMinute=false;
 var view={x:0,y:0,k:1}, userZoomed=false;
 var lastSync=0, botAcc=0, lastHud=0;
 var soundOn=true, actx=null;
@@ -1488,7 +1493,7 @@ function simulate(dt){
   }
   endAcc+=g;
   if(endAcc>0.5){endAcc=0;coalesceAll();checkEnd();}
-  if(gameTime>900&&!over)endGame(leaderSlot());
+  if(gameTime>GAME_LIMIT&&!over)endGame(leaderSlot());
 }
 
 function checkEnd(){
@@ -1501,7 +1506,7 @@ function checkEnd(){
   var lead=0,lc=-1;
   for(s=1;s<=MAXP;s++)if(st.c[s]>lc){lc=st.c[s];lead=s;}
   if(alive===1){endGame(lead);return;}
-  if(lc/total>=0.58)endGame(lead);
+  if(lc/total>=WIN_SHARE)endGame(lead);
 }
 
 /* ---------- interface ---------- */
@@ -1532,6 +1537,34 @@ function updateHint(){
     hintEl.innerHTML='<b>'+esc(s.name)+'</b> · '+Math.round(trp[selected])+' soldats · '+Math.round(ratio*100)+' % par province';
   }else{
     hintEl.textContent='Touche une province voisine pour attaquer, ou une côte lointaine pour envoyer un bateau.';
+  }
+}
+function updateLimit(){
+  var chip=$('limitChip');
+  var fresh=gameTime<0.6;
+  if(fresh){warnDom[0]=false;warnDom[1]=false;warnMinute=false;}
+  if(!chip)return;
+  if(!started||over||mySlot<=0){chip.style.display='none';return;}
+  var remain=Math.max(0,GAME_LIMIT-gameTime);
+  chip.style.display='';
+  chip.textContent='⏳ '+fmtTime(remain);
+  chip.className='tchip'+(remain<=60?' danger':(remain<=180?' hot':''));
+  if(fresh)return;
+  if(remain<=60&&!warnMinute){
+    warnMinute=true;
+    pushEvent('Dernière minute','#ffe9b8');
+    flashHint('Dernière minute avant la fin de la partie.');
+  }
+  var st=standings(), total=st.land||1, lead=leaderSlot();
+  if(!lead)return;
+  var share=st.c[lead]/total, mine=lead===mySlot;
+  if(share>=0.55&&!warnDom[1]){
+    warnDom[0]=true;warnDom[1]=true;
+    pushEvent((mine?'Tu domines':'Danger')+' : '+pct(st.c[lead],total)+' % (victoire à '+Math.round(WIN_SHARE*100)+' %)',mine?'#7ee0a1':'#ff8f8f');
+    if(!mine)flashHint(ownerName(lead)+' atteint '+pct(st.c[lead],total)+' % du continent — victoire à '+Math.round(WIN_SHARE*100)+' %.');
+  }else if(share>=0.5&&!warnDom[0]){
+    warnDom[0]=true;
+    pushEvent((mine?'Tu domines':'Danger')+' : '+pct(st.c[lead],total)+' % (victoire à '+Math.round(WIN_SHARE*100)+' %)',mine?'#7ee0a1':'#f5c451');
   }
 }
 function updateHud(){
@@ -1571,6 +1604,7 @@ function updateHud(){
     }
   }
   updateThreat();
+  updateLimit();
 }
 
 function closeOverlay(){
