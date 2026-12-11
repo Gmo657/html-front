@@ -501,11 +501,13 @@ function buildMini(){
     g.fillRect(x,y,1,1);
   }
 }
+function miniRect(){
+  var w=Math.min(140,Math.max(96,cssW*0.26));
+  return {x:cssW-w-10,y:10,w:w,h:w*ROWS/COLS};
+}
 function drawMini(){
   if(!miniC)return;
-  var w=Math.min(140,Math.max(96,cssW*0.26));
-  var h=w*ROWS/COLS;
-  var x=cssW-w-10, y=10;
+  var mr=miniRect(), w=mr.w, h=mr.h, x=mr.x, y=mr.y;
   ctx.save();
   ctx.globalAlpha=.94;
   ctx.fillStyle='rgba(5,10,18,.82)';
@@ -590,6 +592,12 @@ function sendAttack(from,to){
 }
 function handleTap(px,py){
   if(!started||over)return;
+  var mr=miniRect();
+  if(px>=mr.x-4&&px<=mr.x+mr.w+4&&py>=mr.y-4&&py<=mr.y+mr.h+4){
+    var mwx=(px-mr.x)/mr.w*MAPW, mwy=(py-mr.y)/mr.h*MAPH;
+    view.x=cssW/2-mwx*view.k;view.y=cssH/2-mwy*view.k;
+    userZoomed=true;clampView();updateHint();return;
+  }
   var id=provAt(px,py);
   if(id<0){selected=-1;updateHint();return;}
   if(own[id]===mySlot){
