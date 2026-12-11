@@ -1669,7 +1669,7 @@ function updateHud(){
         if(trp[q]<pq.maxT)rate+=(0.5+pq.adj.length*0.1)*pq.grow;
       }
       rate*=speed;
-      chip.innerHTML=IC.sword+'<span>'+fmtNum(Math.round(tot))+' <i>+'+fmtNum(Math.round(rate))+'/s</i>';
+      chip.innerHTML=IC.sword+'<span>'+fmtNum(Math.round(tot))+' <i>+'+fmtNum(Math.round(rate))+'/s</i></span>';
       chip.style.display='';
     }else{
       chip.style.display='none';
