@@ -200,7 +200,7 @@ var mode='menu', mySlot=1, myName='Joueur';
 var gameTime=0, speed=1, paused=false, over=false, winner=0, started=false;
 var selected=-1, hoverId=-1, ratio=0.6;
 var dirty=true, fxList=[], flashes=[], boats=[], boatSeq=1, logList=[];
-var waves=[], waveSeq=1;
+var waves=[], waveSeq=1, sieges=[], guestSieges={};
 var threats=[], warnedBoats={};
 var warnDom=[false,false], warnMinute=false;
 var view={x:0,y:0,k:1}, userZoomed=false;
@@ -265,7 +265,7 @@ function makeName(rnd,used){
 
 /* ---------- carte ---------- */
 function buildWorld(s){
-  waves=[];
+  waves=[];sieges=[];guestSieges={};
   seed=s>>>0;
   var rnd=mulberry32(seed);
   var land=new Uint8Array(COLS*ROWS);
@@ -736,13 +736,28 @@ function firstSource(id){
 function sendAttack(from,to){
   if(!started||over)return;
   if(mode==='guest'){
-    if(hostConn){try{hostConn.send({t:'atk',f:from,to:to,r:ratio});}catch(e){}}
-    var src=from>=0?from:firstSource(to);
-    if(src>=0)pushFx(src,to,false);
-    sound('atk');
+    var on=!guestSieges[to];
+    if(on)guestSieges[to]=1;else delete guestSieges[to];
+    if(hostConn){
+      try{
+        hostConn.send({t:'atk',f:from,to:to,r:ratio});
+        hostConn.send({t:'siege',to:to,on:on});
+      }catch(e){}
+    }
+    var ssrc=from>=0?from:firstSource(to);
+    if(ssrc>=0)pushFx(ssrc,to,false);
+    sound(on?'atk':'sel');
+    flashHint(on?('Assaut continu sur '+provs[to].name+' : touche à nouveau pour arrêter.'):('Assaut arrêté sur '+provs[to].name));
+    return;
+  }
+  if(siegeFind(to,mySlot)>=0){
+    stopSiege(to,mySlot);
+    sound('sel');
+    flashHint('Assaut arrêté sur '+provs[to].name);
     return;
   }
   doAttack(from,to,ratio,mySlot,false);
+  if(siegeFind(to,mySlot)>=0)flashHint('Assaut continu sur '+provs[to].name+' : touche à nouveau pour arrêter.');
 }
 function handleTap(px,py){
   if(!started||over)return;
@@ -1485,7 +1500,7 @@ function attackPower(to,bySlot,r){
   }
   return total;
 }
-function doAttack(from,to,r,bySlot,remote){
+function launchWave(to,bySlot,r){
   if(to<0||!provs[to])return false;
   if(own[to]===bySlot)return false;
   r=clamp(Number(r)||0.6,0.05,1);
@@ -1504,16 +1519,49 @@ function doAttack(from,to,r,bySlot,remote){
   var best=srcs[0];
   for(j=1;j<srcs.length;j++)if(srcs[j][1]>best[1])best=srcs[j];
   var dur=clamp(1.3+atk/260,1.3,3.4);
-  var w={id:waveSeq++,to:to,by:bySlot,atk:atk,left:atk,src:best[0],t:0,dur:dur,vis:false};
-  waves.push(w);
+  var busy=false;
+  for(j=0;j<waves.length;j++)if(waves[j].to===to&&!waves[j].vis){busy=true;break;}
+  var wid=waveSeq++;
+  waves.push({id:wid,to:to,by:bySlot,atk:atk,left:atk,src:best[0],t:0,dur:dur,vis:false});
   for(j=0;j<srcs.length&&j<3;j++)pushFx(srcs[j][0],to,false);
   if(isHost&&mode==='host'){
     for(j=0;j<srcs.length&&j<3;j++)broadcast({t:'fx',f:srcs[j][0],to:to,cap:false,by:bySlot});
-    broadcast({t:'wv',id:w.id,to:to,by:bySlot,atk:atk,dur:dur});
+    broadcast({t:'wv',id:wid,to:to,by:bySlot,atk:atk,dur:dur});
   }
-  if(bySlot===mySlot)sound('atk');
-  if(bySlot===mySlot)updateHud();
+  if(bySlot===mySlot&&!busy)sound('atk');
   return true;
+}
+function doAttack(from,to,r,bySlot,remote){
+  if(!launchWave(to,bySlot,r))return false;
+  if(bySlot===mySlot&&mode!=='guest')startSiege(to,bySlot);
+  return true;
+}
+function siegeFind(to,by){
+  for(var i=0;i<sieges.length;i++)if(sieges[i].to===to&&sieges[i].by===by)return i;
+  return -1;
+}
+function startSiege(to,by){
+  if(to<0||!provs[to]||own[to]===by)return false;
+  if(siegeFind(to,by)>=0)return true;
+  sieges.push({to:to,by:by,next:0});
+  return true;
+}
+function stopSiege(to,by){
+  for(var i=sieges.length-1;i>=0;i--)if(sieges[i].to===to&&(by==null||sieges[i].by===by))sieges.splice(i,1);
+  if(mySlot>0&&guestSieges[to])delete guestSieges[to];
+}
+function feedSieges(){
+  if(!started||over){if(sieges.length)sieges=[];return;}
+  for(var i=sieges.length-1;i>=0;i--){
+    var s=sieges[i];
+    if(!provs[s.to]||own[s.to]===s.by){sieges.splice(i,1);continue;}
+    if(gameTime<s.next)continue;
+    var active=false;
+    for(var k=0;k<waves.length;k++)if(waves[k].to===s.to&&!waves[k].vis){active=true;break;}
+    if(active){s.next=gameTime+0.2;continue;}
+    if(!launchWave(s.to,s.by,0.55)){sieges.splice(i,1);continue;}
+    s.next=gameTime+0.3;
+  }
 }
 function tickWaves(g){
   for(var i=waves.length-1;i>=0;i--){
@@ -1583,6 +1631,7 @@ function simulate(dt){
     }
   }
   tickWaves(g);
+  feedSieges();
   updateBoats(g);
   botAcc+=g;
   if(botAcc>=2.4){
@@ -1952,6 +2001,9 @@ function onIncoming(c){
     }
     if(d.t==='atk'&&started&&!over){
       doAttack(d.f|0,d.to|0,Number(d.r)||0.6,c.slot,true);
+    }
+    if(d.t==='siege'&&started&&!over){
+      if(d.on)startSiege(d.to|0,c.slot);else stopSiege(d.to|0,c.slot);
     }
     if(d.t==='boat'&&started&&!over){
       var sb=bestBoatSourceFor(c.slot,d.to|0);
