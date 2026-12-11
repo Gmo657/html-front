@@ -457,6 +457,9 @@ function drawProvLayer(){
       pctx.fillStyle='hsl('+P.h+','+P.s+'%,'+l.toFixed(1)+'%)';
       pctx.fillRect(x*CELL,y*CELL,CELL+0.6,CELL+0.6);
     }
+    var el=Math.sin(x*0.31)+Math.sin(y*0.23+x*0.11)+Math.sin((x+y)*0.17);
+    if(el>0.55){pctx.fillStyle='rgba(255,255,255,'+Math.min(0.06,(el-0.55)*0.035).toFixed(3)+')';pctx.fillRect(x*CELL,y*CELL,CELL+0.6,CELL+0.6);}
+    else if(el<-0.55){pctx.fillStyle='rgba(0,0,0,'+Math.min(0.09,(-el-0.55)*0.045).toFixed(3)+')';pctx.fillRect(x*CELL,y*CELL,CELL+0.6,CELL+0.6);}
   }
   var inner=[], front=[];
   for(var y2=0;y2<ROWS;y2++)for(var x2=0;x2<COLS;x2++){
