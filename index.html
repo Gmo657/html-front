@@ -27,6 +27,8 @@ header{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1p
 .pchip b{color:var(--txt);font-variant-numeric:tabular-nums}
 .pchip.me{border-color:rgba(255,255,255,.5);color:var(--txt)}
 .pchip.dead{opacity:.35}
+.pchip.lead{border-color:rgba(255,214,102,.6)}
+.pchip .rk{font-size:9.5px;color:var(--muted);opacity:.85;font-variant-numeric:tabular-nums;min-width:9px;text-align:right}
 .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
 .tools{display:flex;gap:4px;align-items:center}
 #clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:40px;text-align:right}
@@ -1353,15 +1355,21 @@ function updateHint(){
   }
 }
 function updateHud(){
-  var st=standings(), total=st.land||1, html='';
+  var st=standings(), total=st.land||1, html='', rows=[];
   for(var s=1;s<=MAXP;s++){
     var p=null;
     for(var k=0;k<players.length;k++)if(players[k]&&players[k].slot===s){p=players[k];break;}
     if(!p)continue;
-    var n=st.c[s];
-    html+='<div class="pchip '+(s===mySlot?'me':'')+(n?'':' dead')+'">'+
-      '<i class="dot" style="background:'+PAL[s-1].hex+'"></i>'+
-      '<span>'+esc(p.name)+'</span><b>'+pct(n,total)+'%</b></div>';
+    rows.push({slot:s,name:p.name,cells:st.c[s]});
+  }
+  rows.sort(function(a,b){return b.cells-a.cells||a.slot-b.slot;});
+  for(var r=0;r<rows.length;r++){
+    var s2=rows[r].slot, n=rows[r].cells;
+    var lead=r===0&&n>0;
+    html+='<div class="pchip '+(s2===mySlot?'me':'')+(n?'':' dead')+(lead?' lead':'')+'">'+
+      '<span class="rk">'+(lead?'\u265B':(r+1))+'</span>'+
+      '<i class="dot" style="background:'+PAL[s2-1].hex+'"></i>'+
+      '<span>'+esc(rows[r].name)+'</span><b>'+pct(n,total)+'%</b></div>';
   }
   legendEl.innerHTML=html;
   clockEl.textContent=fmtTime(gameTime);
