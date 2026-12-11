@@ -114,6 +114,8 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
   background:rgba(255,255,255,.04);font-size:13px}
 .rankrow .pos{color:var(--muted);font-variant-numeric:tabular-nums;width:14px}
 .rankrow .val{margin-left:auto;font-variant-numeric:tabular-nums;color:#dbe6f8}
+.rankrow.me{background:rgba(255,255,255,.075);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.rankrow .val2{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
 .kbd{display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.1);
   border:1px solid var(--line);font-size:11px}
 .rules{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
@@ -1790,9 +1792,11 @@ function endGame(w,local){
   var html='<div class="eyebrow">'+eyebrow+'</div><h2>'+esc(title)+'</h2>'+
     '<p class="sub">'+fmtTime(gameTime)+' de jeu</p><div class="rank">';
   rows.forEach(function(r,k){
-    html+='<div class="rankrow"><span class="pos">'+(k+1)+'</span>'+
+    html+='<div class="rankrow'+(r.p.slot===mySlot?' me':'')+'"><span class="pos">'+(k+1)+'</span>'+
       '<i class="dot" style="background:'+PAL[r.p.slot-1].hex+'"></i>'+
-      '<span>'+esc(r.p.name)+'</span><span class="val">'+pct(r.n,total)+' %</span></div>';
+      '<span>'+esc(r.p.name)+'</span>'+
+      '<span class="val2">'+fmtNum(r.t)+' soldats</span>'+
+      '<span class="val">'+pct(r.n,total)+' %</span></div>';
   });
   html+='</div>';
   if(isHost)html+='<button class="primary" id="egAgain">Rejouer</button>';
