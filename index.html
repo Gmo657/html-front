@@ -30,6 +30,9 @@ header{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1p
 .pchip.lead{border-color:rgba(255,214,102,.6)}
 .pchip .rk{font-size:9.5px;color:var(--muted);opacity:.85;font-variant-numeric:tabular-nums;min-width:9px;text-align:right}
 .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.tchip{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--panel);
+  border:1px solid var(--line);font-size:11.5px;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tchip i{font-style:normal;opacity:.75;font-size:10.5px}
 .tools{display:flex;gap:4px;align-items:center}
 #clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:40px;text-align:right}
 button{font:inherit;color:var(--txt);background:var(--panel);border:1px solid var(--line);
@@ -125,6 +128,7 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
     <div class="brand">HTML <em>FRONT</em></div>
     <div id="legend"></div>
     <div class="tools">
+      <div class="tchip" id="armyChip" title="Tes soldats">⚔ 0</div>
       <div id="clock">00:00</div>
       <button class="iconbtn" id="btnSound" title="Son">🔊</button>
       <button class="iconbtn" id="btnFit" title="Voir toute la carte">⤢</button>
@@ -199,6 +203,7 @@ function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 function fmtTime(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),r=s%60;return (m<10?'0':'')+m+':'+(r<10?'0':'')+r;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pct(a,b){return b?Math.round(a/b*100):0;}
+function fmtNum(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
 
 /* ---------- bruit / nom ---------- */
 function noiseGrid(rnd,w,h){var g=new Float32Array(w*h);for(var i=0;i<g.length;i++)g[i]=rnd();return {g:g,w:w,h:h};}
@@ -1435,6 +1440,23 @@ function updateHud(){
   }
   legendEl.innerHTML=html;
   clockEl.textContent=fmtTime(gameTime);
+  var chip=$('armyChip');
+  if(chip){
+    if(started&&!over&&mySlot>0){
+      var tot=0, rate=0;
+      for(var q=0;q<provs.length;q++){
+        if(own[q]!==mySlot)continue;
+        tot+=trp[q];
+        var pq=provs[q];
+        if(trp[q]<pq.maxT)rate+=(0.5+pq.adj.length*0.1)*pq.grow;
+      }
+      rate*=speed;
+      chip.innerHTML='⚔ '+fmtNum(Math.round(tot))+' <i>+'+fmtNum(Math.round(rate))+'/s</i>';
+      chip.style.display='';
+    }else{
+      chip.style.display='none';
+    }
+  }
 }
 
 function closeOverlay(){
