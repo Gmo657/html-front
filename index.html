@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070c16">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="HTML Front — conquiers le continent province par province, seul ou entre amis.">
-<title>HTML Front — conquête de provinces</title>
+<meta name="description" content="HTML Front â conquiers le continent province par province, seul ou entre amis.">
+<title>HTML Front â conquÃªte de provinces</title>
 <style>
 :root{
   --bg:#070c16;--panel:rgba(255,255,255,.055);--line:rgba(255,255,255,.105);
@@ -134,31 +134,31 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
     <div class="brand">HTML <em>FRONT</em></div>
     <div id="legend"></div>
     <div class="tools">
-      <div class="tchip" id="limitChip" style="display:none" title="Temps restant">⏳ 15:00</div>
-      <div class="tchip warn" id="threatChip" style="display:none" title="Débarquements ennemis"></div>
-      <div class="tchip" id="armyChip" title="Tes soldats">⚔ 0</div>
+      <div class="tchip" id="limitChip" style="display:none" title="Temps restant">â³ 15:00</div>
+      <div class="tchip warn" id="threatChip" style="display:none" title="DÃ©barquements ennemis"></div>
+      <div class="tchip" id="armyChip" title="Tes soldats">â 0</div>
       <div id="clock">00:00</div>
-      <button class="iconbtn" id="btnSound" title="Son">🔊</button>
-      <button class="iconbtn" id="btnFit" title="Voir toute la carte">⤢</button>
+      <button class="iconbtn" id="btnSound" title="Son">ð</button>
+      <button class="iconbtn" id="btnFit" title="Voir toute la carte">â¤¢</button>
     </div>
   </header>
   <main id="stage">
     <canvas id="cv"></canvas>
-    <div class="hint" id="hint">Touche une province ennemie voisine : la frontière attaque.</div>
+    <div class="hint" id="hint">Touche une province ennemie voisine : la frontiÃ¨re attaque.</div>
     <div id="toasts"></div>
     <div class="tip" id="tip"></div>
   </main>
   <footer>
     <div class="ratiorow">
-      <span>Armée envoyée</span>
+      <span>ArmÃ©e envoyÃ©e</span>
       <input type="range" id="ratio" min="10" max="100" step="5" value="60">
       <b id="ratioVal">60 %</b>
     </div>
     <div class="buttonrow">
-      <button data-sp="0" id="btnPause" title="Pause">❚❚</button>
-      <button data-sp="1" class="on">1×</button>
-      <button data-sp="2">2×</button>
-      <button data-sp="4">4×</button>
+      <button data-sp="0" id="btnPause" title="Pause">ââ</button>
+      <button data-sp="1" class="on">1Ã</button>
+      <button data-sp="2">2Ã</button>
+      <button data-sp="4">4Ã</button>
       <button id="btnMenu">Menu</button>
     </div>
   </footer>
@@ -181,7 +181,7 @@ var PAL=[
 ];
 var NEUTRAL_HEX='#93a3b5';
 
-/* ---------- état ---------- */
+/* ---------- Ã©tat ---------- */
 var seed=1;
 var cells=new Int16Array(COLS*ROWS).fill(-1);
 var provs=[];
@@ -306,7 +306,7 @@ function buildWorld(s){
   }
   if(seeds.length<20){buildWorld((seed+7919)>>>0);return;}
 
-  /* remplissage Voronoï par BFS */
+  /* remplissage VoronoÃ¯ par BFS */
   cells.fill(-1);
   var q=new Int32Array(COLS*ROWS), qh=0, qt=0;
   for(var si=0;si<seeds.length;si++){var sp=seeds[si].y*COLS+seeds[si].x;cells[sp]=si;q[qt++]=sp;}
@@ -378,7 +378,7 @@ function buildWorld(s){
     pp.name=makeName(rnd,used);
   }
 
-  /* positions de départ les plus éloignées */
+  /* positions de dÃ©part les plus Ã©loignÃ©es */
   var cand=[];
   for(var ci=0;ci<provs.length;ci++)if(provs[ci].cells>=12&&provs[ci].comp===bestComp)cand.push(ci);
   var spots=[];
@@ -404,7 +404,7 @@ function buildWorld(s){
     }
   }
 
-  /* propriétaires et garnisons */
+  /* propriÃ©taires et garnisons */
   own=new Uint8Array(provs.length);
   trp=new Float32Array(provs.length);
   for(var ti=0;ti<provs.length;ti++){
@@ -530,6 +530,20 @@ function drawProvLayer(){
   stroke(inner,'rgba(0,0,0,.22)',1);
   stroke(front,'rgba(0,0,0,.62)',3.2);
   for(var fk in fgroups)stroke(fgroups[fk],fk,1.9);
+  if(mySlot>0){
+    var edge=[];
+    for(var ey=0;ey<ROWS;ey++)for(var ex=0;ex<COLS;ex++){
+      var ep=ey*COLS+ex;
+      if(own[cells[ep]]!==mySlot)continue;
+      var X2=ex*CELL, Y2=ey*CELL;
+      if(ex===0||cells[ep-1]<0||own[cells[ep-1]]!==mySlot)edge.push([X2,Y2,X2,Y2+CELL]);
+      if(ex===COLS-1||cells[ep+1]<0||own[cells[ep+1]]!==mySlot)edge.push([X2+CELL,Y2,X2+CELL,Y2+CELL]);
+      if(ey===0||cells[ep-COLS]<0||own[cells[ep-COLS]]!==mySlot)edge.push([X2,Y2,X2+CELL,Y2]);
+      if(ey===ROWS-1||cells[ep+COLS]<0||own[cells[ep+COLS]]!==mySlot)edge.push([X2,Y2+CELL,X2+CELL,Y2+CELL]);
+    }
+    stroke(edge,'rgba(255,255,255,.18)',5.5);
+    stroke(edge,'rgba(255,255,255,.9)',2);
+  }
   buildMini();
   dirty=false;
 }
@@ -621,7 +635,7 @@ function drawLabels(){
   ctx.restore();
 }
 
-/* ---------- caméra ---------- */
+/* ---------- camÃ©ra ---------- */
 function fitView(){
   var k=Math.min((cssW-12)/MAPW,(cssH-12)/MAPH);
   view.k=clamp(k,0.14,3);
@@ -796,7 +810,7 @@ function ownerName(o){
 function showTip(pt,id){
   if(id<0||!provs[id]){tipEl.style.display='none';return;}
   var p=provs[id], o=own[id];
-  tipEl.innerHTML='<b style="color:'+(o?PAL[o-1].hex:NEUTRAL_HEX)+'">'+esc(p.name)+'</b> · '+esc(ownerName(o))+' · '+Math.round(trp[id])+' soldats';
+  tipEl.innerHTML='<b style="color:'+(o?PAL[o-1].hex:NEUTRAL_HEX)+'">'+esc(p.name)+'</b> Â· '+esc(ownerName(o))+' Â· '+Math.round(trp[id])+' soldats';
   tipEl.style.display='block';
   tipEl.style.left=clamp(pt.x,70,cssW-70)+'px';
   tipEl.style.top=pt.y+'px';
@@ -992,7 +1006,7 @@ function drawBoats(now){
   }
 }
 
-/* ---------- alerte de débarquement ---------- */
+/* ---------- alerte de dÃ©barquement ---------- */
 function boatEta(b){
   var tgt=provs[b.target];
   if(!tgt)return -1;
@@ -1038,9 +1052,9 @@ function updateThreat(){
     if(!hold)crit=true;
     if(!warnedBoats[b.id]){
       warnedBoats[b.id]=1;
-      var nm=provs[b.target]?provs[b.target].name:'ta côte';
-      pushEvent('Débarquement ennemi vers '+nm+(hold?' — défense suffisante':' — défense insuffisante'),hold?'#f5c451':'#ff8f8f');
-      if(threats.length===1){sound('atk');flashHint('Débarquement ennemi vers '+nm+(hold?' — ta défense devrait tenir.':' — défense insuffisante, renforce la côte.'));}
+      var nm=provs[b.target]?provs[b.target].name:'ta cÃ´te';
+      pushEvent('DÃ©barquement ennemi vers '+nm+(hold?' â dÃ©fense suffisante':' â dÃ©fense insuffisante'),hold?'#f5c451':'#ff8f8f');
+      if(threats.length===1){sound('atk');flashHint('DÃ©barquement ennemi vers '+nm+(hold?' â ta dÃ©fense devrait tenir.':' â dÃ©fense insuffisante, renforce la cÃ´te.'));}
     }
   }
   warnedBoats=seen;
@@ -1048,7 +1062,7 @@ function updateThreat(){
     if(threats.length){
       chip.style.display='';
       chip.className='tchip warn'+(crit?' crit':'');
-      chip.innerHTML='🚢 '+threats.length+' <i>'+etaText(threats[0].eta)+'</i>';
+      chip.innerHTML='ð¢ '+threats.length+' <i>'+etaText(threats[0].eta)+'</i>';
     }else{chip.style.display='none';chip.className='tchip warn';}
   }
 }
@@ -1070,7 +1084,7 @@ function drawThreats(now){
     ctx.strokeStyle='rgba('+ring+',.95)';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);
     ctx.beginPath();ctx.arc(sx,sy,12,0,6.2832);ctx.stroke();
     ctx.setLineDash([]);
-    var lab='⏱ '+etaText(th.eta)+' · '+inc+'/'+def;
+    var lab='â± '+etaText(th.eta)+' Â· '+inc+'/'+def;
     ctx.font='600 10px system-ui,sans-serif';
     ctx.textAlign='center';ctx.textBaseline='middle';
     var w=ctx.measureText(lab).width+10;
@@ -1316,11 +1330,11 @@ function landBoat(b){
     own[to]=b.slot;
     trp[to]=Math.min(500,Math.max(1,(atk-def)*0.9));
     coalesceOwn(b.slot);
-    if(b.slot===mySlot){sound('cap');flashHint('Débarquement réussi : '+provs[to].name);pushEvent('Débarquement réussi : '+provs[to].name,'#7ee0a1');}
-    else if(prevOwn===mySlot)pushEvent('Débarquement ennemi : '+provs[to].name,'#ff8f8f');
+    if(b.slot===mySlot){sound('cap');flashHint('DÃ©barquement rÃ©ussi : '+provs[to].name);pushEvent('DÃ©barquement rÃ©ussi : '+provs[to].name,'#7ee0a1');}
+    else if(prevOwn===mySlot)pushEvent('DÃ©barquement ennemi : '+provs[to].name,'#ff8f8f');
   }else{
     trp[to]=Math.max(0,def-atk*0.85);
-    if(b.slot===mySlot){sound('atk');flashHint('Débarquement repoussé.');}
+    if(b.slot===mySlot){sound('atk');flashHint('DÃ©barquement repoussÃ©.');}
   }
   dirty=true;
   checkEnd();
@@ -1455,7 +1469,7 @@ function doAttack(from,to,r,bySlot,remote){
   else if(cap&&prevOwn===mySlot)sound('lost');
   checkEnd();
   if(bySlot===mySlot){
-    if(cap)flashHint('Province prise et rattachée : '+targetName);
+    if(cap)flashHint('Province prise et rattachÃ©e : '+targetName);
     updateHud();
   }
   return true;
@@ -1549,13 +1563,13 @@ function flashHint(txt){
 function updateHint(){
   if(Date.now()<hintHold)return;
   if(!started){hintEl.textContent='Choisis une partie dans le menu.';return;}
-  if(over){hintEl.textContent='Partie terminée.';return;}
+  if(over){hintEl.textContent='Partie terminÃ©e.';return;}
   if(paused){hintEl.textContent='En pause.';return;}
   if(selected>=0&&provs[selected]){
     var s=provs[selected];
-    hintEl.innerHTML='<b>'+esc(s.name)+'</b> · '+Math.round(trp[selected])+' soldats · '+Math.round(ratio*100)+' % par province';
+    hintEl.innerHTML='<b>'+esc(s.name)+'</b> Â· '+Math.round(trp[selected])+' soldats Â· '+Math.round(ratio*100)+' % par province';
   }else{
-    hintEl.textContent='Touche une province voisine pour attaquer, ou une côte lointaine pour envoyer un bateau.';
+    hintEl.textContent='Touche une province voisine pour attaquer, ou une cÃ´te lointaine pour envoyer un bateau.';
   }
 }
 function updateLimit(){
@@ -1566,24 +1580,24 @@ function updateLimit(){
   if(!started||over||mySlot<=0){chip.style.display='none';return;}
   var remain=Math.max(0,GAME_LIMIT-gameTime);
   chip.style.display='';
-  chip.textContent='⏳ '+fmtTime(remain);
+  chip.textContent='â³ '+fmtTime(remain);
   chip.className='tchip'+(remain<=60?' danger':(remain<=180?' hot':''));
   if(fresh)return;
   if(remain<=60&&!warnMinute){
     warnMinute=true;
-    pushEvent('Dernière minute','#ffe9b8');
-    flashHint('Dernière minute avant la fin de la partie.');
+    pushEvent('DerniÃ¨re minute','#ffe9b8');
+    flashHint('DerniÃ¨re minute avant la fin de la partie.');
   }
   var st=standings(), total=st.land||1, lead=leaderSlot();
   if(!lead)return;
   var share=st.c[lead]/total, mine=lead===mySlot;
   if(share>=0.55&&!warnDom[1]){
     warnDom[0]=true;warnDom[1]=true;
-    pushEvent((mine?'Tu domines':'Danger')+' : '+pct(st.c[lead],total)+' % (victoire à '+Math.round(WIN_SHARE*100)+' %)',mine?'#7ee0a1':'#ff8f8f');
-    if(!mine)flashHint(ownerName(lead)+' atteint '+pct(st.c[lead],total)+' % du continent — victoire à '+Math.round(WIN_SHARE*100)+' %.');
+    pushEvent((mine?'Tu domines':'Danger')+' : '+pct(st.c[lead],total)+' % (victoire Ã  '+Math.round(WIN_SHARE*100)+' %)',mine?'#7ee0a1':'#ff8f8f');
+    if(!mine)flashHint(ownerName(lead)+' atteint '+pct(st.c[lead],total)+' % du continent â victoire Ã  '+Math.round(WIN_SHARE*100)+' %.');
   }else if(share>=0.5&&!warnDom[0]){
     warnDom[0]=true;
-    pushEvent((mine?'Tu domines':'Danger')+' : '+pct(st.c[lead],total)+' % (victoire à '+Math.round(WIN_SHARE*100)+' %)',mine?'#7ee0a1':'#f5c451');
+    pushEvent((mine?'Tu domines':'Danger')+' : '+pct(st.c[lead],total)+' % (victoire Ã  '+Math.round(WIN_SHARE*100)+' %)',mine?'#7ee0a1':'#f5c451');
   }
 }
 function updateHud(){
@@ -1616,7 +1630,7 @@ function updateHud(){
         if(trp[q]<pq.maxT)rate+=(0.5+pq.adj.length*0.1)*pq.grow;
       }
       rate*=speed;
-      chip.innerHTML='⚔ '+fmtNum(Math.round(tot))+' <i>+'+fmtNum(Math.round(rate))+'/s</i>';
+      chip.innerHTML='â '+fmtNum(Math.round(tot))+' <i>+'+fmtNum(Math.round(rate))+'/s</i>';
       chip.style.display='';
     }else{
       chip.style.display='none';
@@ -1650,21 +1664,21 @@ function showMenu(){
   mode='menu';started=false;over=false;paused=false;mySlot=1;
   var code=getUrlCode();
   openOverlay(
-    '<div class="eyebrow">CONQUÊTE EN TEMPS RÉEL</div>'+
+    '<div class="eyebrow">CONQUÃTE EN TEMPS RÃEL</div>'+
     '<h2>HTML Front</h2>'+
     '<p class="sub">Prends le continent, province par province. Seul ou entre amis.</p>'+
     '<label class="field"><span>Ton nom</span><input id="mName" maxlength="12" value="'+esc(myName)+'"></label>'+
-    '<button class="primary" id="mSolo">Jouer seul · 3 IA</button>'+
-    '<div class="row2"><button id="mHost">Héberger</button><button id="mJoinBtn">Rejoindre</button></div>'+
+    '<button class="primary" id="mSolo">Jouer seul Â· 3 IA</button>'+
+    '<div class="row2"><button id="mHost">HÃ©berger</button><button id="mJoinBtn">Rejoindre</button></div>'+
     '<div class="joinbox '+(code?'':'hidden')+'" id="joinBox">'+
       '<input id="mCode" maxlength="4" placeholder="CODE" autocapitalize="characters" value="'+esc(code)+'">'+
       '<button id="mGo">Entrer</button></div>'+
     '<ul class="rules">'+
-      '<li><i>◆</i><span>Touche une province ennemie voisine : toutes tes provinces frontalières attaquent ensemble.</span></li>'+
-      '<li><i>◆</i><span>Hors de portée : touche une côte ennemie pour y envoyer un bateau et débarquer.</span></li>'+
-      '<li><i>◆</i><span>Une tête de pont qui rejoint ton territoire fusionne automatiquement.</span></li>'+
-      '<li><i>◆</i><span>Le curseur règle la part envoyée par chaque province frontalière.</span></li>'+
-      '<li><i>◆</i><span>Contrôle 58 % du territoire pour gagner la partie.</span></li>'+
+      '<li><i>â</i><span>Touche une province ennemie voisine : toutes tes provinces frontaliÃ¨res attaquent ensemble.</span></li>'+
+      '<li><i>â</i><span>Hors de portÃ©e : touche une cÃ´te ennemie pour y envoyer un bateau et dÃ©barquer.</span></li>'+
+      '<li><i>â</i><span>Une tÃªte de pont qui rejoint ton territoire fusionne automatiquement.</span></li>'+
+      '<li><i>â</i><span>Le curseur rÃ¨gle la part envoyÃ©e par chaque province frontaliÃ¨re.</span></li>'+
+      '<li><i>â</i><span>ContrÃ´le 58 % du territoire pour gagner la partie.</span></li>'+
     '</ul>'
   );
   $('mSolo').onclick=function(){readName();startSolo();};
@@ -1679,10 +1693,10 @@ function showMenu(){
 
 function showPauseMenu(){
   if(started&&!over){paused=true;syncSpeedButtons();updateHint();}
-  var w=(mode==='solo')?'Partie solo':(mode==='host'?'Tu héberges la partie':'Partie en ligne');
+  var w=(mode==='solo')?'Partie solo':(mode==='host'?'Tu hÃ©berges la partie':'Partie en ligne');
   openOverlay(
     '<div class="eyebrow">PAUSE</div><h2>'+esc(w)+'</h2>'+
-    '<p class="sub">'+esc(fmtTime(gameTime))+' de jeu · '+pct(standings().c[mySlot]||0,standings().land||1)+' % du territoire</p>'+
+    '<p class="sub">'+esc(fmtTime(gameTime))+' de jeu Â· '+pct(standings().c[mySlot]||0,standings().land||1)+' % du territoire</p>'+
     '<button class="primary" id="pmResume">Reprendre</button>'+
     (isHost?'<button id="pmNew">Nouvelle partie</button>':'')+
     '<button id="pmQuit">Quitter</button>'
@@ -1698,20 +1712,20 @@ function showHostLobby(){
   for(var slot=1;slot<=MAXP;slot++){
     var p=players[slot-1];
     if(p&&p.human){
-      rows+='<div class="prow"><i class="dot" style="background:'+PAL[slot-1].hex+'"></i><span>'+esc(p.name)+'</span><span class="tag">'+(slot===1?'HÔTE':'JOUEUR')+'</span></div>';
+      rows+='<div class="prow"><i class="dot" style="background:'+PAL[slot-1].hex+'"></i><span>'+esc(p.name)+'</span><span class="tag">'+(slot===1?'HÃTE':'JOUEUR')+'</span></div>';
     }else{
-      rows+='<div class="prow empty"><i class="dot" style="background:'+PAL[slot-1].hex+';opacity:.4"></i><span>Place libre — bot</span></div>';
+      rows+='<div class="prow empty"><i class="dot" style="background:'+PAL[slot-1].hex+';opacity:.4"></i><span>Place libre â bot</span></div>';
     }
   }
   openOverlay(
     '<div class="eyebrow">PARTIE EN LIGNE</div><h2>Salon</h2>'+
-    '<p class="sub">Donne ce code à tes amis.</p>'+
+    '<p class="sub">Donne ce code Ã  tes amis.</p>'+
     '<div class="code">'+roomCode+'</div>'+
     '<div class="share"><button id="lbCopy">Copier le lien</button><button id="lbShare">Partager</button></div>'+
     '<div class="plist">'+rows+'</div>'+
     '<button class="primary" id="lbStart">Commencer la partie</button>'+
     '<button id="lbClose">Retour au jeu</button>'+
-    '<p class="muted" style="margin-top:10px">Jusqu\'à 4 joueurs. Les places libres sont prises par des bots.</p>'
+    '<p class="muted" style="margin-top:10px">Jusqu\'Ã  4 joueurs. Les places libres sont prises par des bots.</p>'
   );
   $('lbStart').onclick=startMatch;
   $('lbClose').onclick=closeOverlay;
@@ -1730,7 +1744,7 @@ function showGuestLobby(){
   }
   openOverlay(
     '<div class="eyebrow">CONNEXION</div><h2>Partie '+esc(roomCode)+'</h2>'+
-    '<p class="sub">'+(hostConn?'Connecté, en attente de l\'hôte…':'Connexion en cours…')+'</p>'+
+    '<p class="sub">'+(hostConn?'ConnectÃ©, en attente de l\'hÃ´teâ¦':'Connexion en coursâ¦')+'</p>'+
     '<div class="plist">'+rows+'</div>'+
     '<button id="lbCancel">Annuler</button>'
   );
@@ -1754,7 +1768,7 @@ function endGame(w,local){
   else{
     var wp=null;
     for(var j=0;j<players.length;j++)if(players[j].slot===w)wp=players[j];
-    eyebrow=(st.c[mySlot]?'DÉFAITE':'ÉLIMINÉ');
+    eyebrow=(st.c[mySlot]?'DÃFAITE':'ÃLIMINÃ');
     title=(wp?wp.name:'Un adversaire')+' l\'emporte';
   }
   var html='<div class="eyebrow">'+eyebrow+'</div><h2>'+esc(title)+'</h2>'+
@@ -1774,7 +1788,7 @@ function endGame(w,local){
   if(isHost&&mode==='host')broadcast({t:'end',w:w});
 }
 
-/* ---------- réseau ---------- */
+/* ---------- rÃ©seau ---------- */
 function makeCode(){
   var abc='ABCDEFGHJKLMNPQRSTUVWXYZ';
   var s='';
@@ -1803,7 +1817,7 @@ function destroyPeer(){
 function copyLink(){
   var url=location.origin+location.pathname+'?code='+roomCode;
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(url).then(function(){toast('Lien copié');},function(){window.prompt('Copie ce lien',url);});
+    navigator.clipboard.writeText(url).then(function(){toast('Lien copiÃ©');},function(){window.prompt('Copie ce lien',url);});
   }else window.prompt('Copie ce lien',url);
 }
 function shareLink(){
@@ -1813,17 +1827,17 @@ function shareLink(){
 }
 
 function hostGame(){
-  if(typeof Peer==='undefined'){toast('Réseau indisponible — le solo fonctionne');return;}
+  if(typeof Peer==='undefined'){toast('RÃ©seau indisponible â le solo fonctionne');return;}
   destroyPeer();
   mode='host';isHost=true;mySlot=1;started=false;over=false;
   roomCode=makeCode();
-  players=[{slot:1,name:myName||'Hôte',human:true,bot:false,conn:null}];
+  players=[{slot:1,name:myName||'HÃ´te',human:true,bot:false,conn:null}];
   buildWorld((Math.random()*1e9)|0);
   connectHost(0);
   showHostLobby();
 }
 function connectHost(retry){
-  try{peer=new Peer('hf3-'+roomCode,{debug:0});}catch(e){toast('Réseau indisponible');return;}
+  try{peer=new Peer('hf3-'+roomCode,{debug:0});}catch(e){toast('RÃ©seau indisponible');return;}
   peer.on('open',function(){if(mode==='host')showHostLobby();});
   peer.on('connection',onIncoming);
   peer.on('disconnected',function(){try{if(peer)peer.reconnect();}catch(e){}});
@@ -1857,7 +1871,7 @@ function onIncoming(c){
     try{c.send({t:'hello',slot:slot,seed:seed,players:pubPlayers(),started:started});}catch(e){}
     broadcastLobby();
     if(!started)showHostLobby();
-    toast('Joueur '+slot+' connecté');
+    toast('Joueur '+slot+' connectÃ©');
   });
   c.on('data',function(d){
     if(!d)return;
@@ -1879,7 +1893,7 @@ function onIncoming(c){
     conns=conns.filter(function(x){return x!==c;});
     var p=players[c.slot-1];
     if(p){
-      if(started){p.human=false;p.bot=true;p.conn=null;p.name='Bot '+c.slot;toast('Joueur '+c.slot+' a quitté — bot actif');}
+      if(started){p.human=false;p.bot=true;p.conn=null;p.name='Bot '+c.slot;toast('Joueur '+c.slot+' a quittÃ© â bot actif');}
       else players[c.slot-1]=null;
     }
     broadcastLobby();
@@ -1888,13 +1902,13 @@ function onIncoming(c){
   c.on('error',function(){});
 }
 function joinGame(code){
-  if(typeof Peer==='undefined'){toast('Réseau indisponible');return;}
+  if(typeof Peer==='undefined'){toast('RÃ©seau indisponible');return;}
   code=(code||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
   if(code.length!==4){toast('Le code fait 4 lettres');return;}
   destroyPeer();
   mode='guest';isHost=false;started=false;over=false;roomCode=code;players=[];
   showGuestLobby();
-  try{peer=new Peer({debug:0});}catch(e){toast('Réseau indisponible');return;}
+  try{peer=new Peer({debug:0});}catch(e){toast('RÃ©seau indisponible');return;}
   peer.on('open',function(){
     var c=peer.connect('hf3-'+code,{reliable:true});
     hostConn=c;
@@ -1907,7 +1921,7 @@ function joinGame(code){
       if(over)return;
       toast('Connexion perdue');
       if(started){
-        openOverlay('<div class="eyebrow">HORS LIGNE</div><h2>Connexion perdue</h2><p class="sub">La partie est terminée.</p><button id="dcMenu">Menu</button>');
+        openOverlay('<div class="eyebrow">HORS LIGNE</div><h2>Connexion perdue</h2><p class="sub">La partie est terminÃ©e.</p><button id="dcMenu">Menu</button>');
         var b=document.getElementById('dcMenu');if(b)b.onclick=goMenu;
       } else disconnectGuest();
     });
@@ -1928,7 +1942,7 @@ function onHostData(d){
   if(!d)return;
   if(d.t==='hello'){
     mySlot=d.slot|0;
-    if(d.started){toast('Cette partie a déjà commencé');goMenu();return;}
+    if(d.started){toast('Cette partie a dÃ©jÃ  commencÃ©');goMenu();return;}
     players=d.players||[];
     showGuestLobby();
   }else if(d.t==='lobby'){
@@ -1949,9 +1963,9 @@ function onHostData(d){
   }else if(d.t==='end'){
     endGame(d.w|0,true);
   }else if(d.t==='full'){
-    toast('Partie complète');goMenu();
+    toast('Partie complÃ¨te');goMenu();
   }else if(d.t==='started'){
-    toast('Cette partie a déjà commencé');goMenu();
+    toast('Cette partie a dÃ©jÃ  commencÃ©');goMenu();
   }
 }
 function applyState(d){
@@ -1979,7 +1993,7 @@ function startSolo(){
   buildWorld(qSeed||((Math.random()*1e9)|0));
   syncSpeedButtons();
   closeOverlay();updateHud();updateHint();
-  toast('À toi de jouer');
+  toast('Ã toi de jouer');
 }
 function startMatch(){
   if(!isHost)return;
@@ -2018,7 +2032,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 
-/* ---------- contrôles statiques ---------- */
+/* ---------- contrÃ´les statiques ---------- */
 function syncSpeedButtons(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'),function(b){
     var v=Number(b.getAttribute('data-sp'));
@@ -2037,7 +2051,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'),function(b){
 $('btnFit').addEventListener('click',function(){userZoomed=false;fitView();});
 $('btnSound').addEventListener('click',function(){
   soundOn=!soundOn;
-  this.textContent=soundOn?'🔊':'🔇';
+  this.textContent=soundOn?'ð':'ð';
   if(soundOn)sound('sel');
 });
 $('btnMenu').addEventListener('click',function(){
@@ -2058,7 +2072,7 @@ document.addEventListener('keydown',function(e){
   if(e.code==='Space'&&started&&!over){e.preventDefault();paused=!paused;syncSpeedButtons();updateHint();}
 });
 
-/* ---------- démarrage ---------- */
+/* ---------- dÃ©marrage ---------- */
 myName=loadName();
 buildWorld((Math.random()*1e9)|0);
 resize();
