@@ -182,7 +182,7 @@ var view={x:0,y:0,k:1}, userZoomed=false;
 var lastSync=0, botAcc=0, lastHud=0;
 var soundOn=true, actx=null;
 var peer=null, hostConn=null, conns=[], roomCode='', peerRetry=0;
-var isHost=true, baseC=null, provC=null, pctx=null;
+var isHost=true, baseC=null, provC=null, pctx=null, miniC=null;
 var cssW=800, cssH=600, dpr=1;
 
 /* ---------- dom ---------- */
@@ -485,7 +485,39 @@ function drawProvLayer(){
   }
   stroke(inner,'rgba(0,0,0,.22)',1);
   stroke(front,'rgba(0,0,0,.5)',2);
+  buildMini();
   dirty=false;
+}
+
+function buildMini(){
+  if(!miniC){miniC=document.createElement('canvas');miniC.width=COLS;miniC.height=ROWS;}
+  var g=miniC.getContext('2d');
+  g.fillStyle='#08131f';g.fillRect(0,0,COLS,ROWS);
+  for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+    var id=cells[y*COLS+x];
+    if(id<0)continue;
+    var o=own[id];
+    g.fillStyle=o?PAL[o-1].hex:'#64748b';
+    g.fillRect(x,y,1,1);
+  }
+}
+function drawMini(){
+  if(!miniC)return;
+  var w=Math.min(140,Math.max(96,cssW*0.26));
+  var h=w*ROWS/COLS;
+  var x=cssW-w-10, y=10;
+  ctx.save();
+  ctx.globalAlpha=.94;
+  ctx.fillStyle='rgba(5,10,18,.82)';
+  ctx.fillRect(x-3,y-3,w+6,h+6);
+  ctx.drawImage(miniC,x,y,w,h);
+  ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=1;
+  ctx.strokeRect(x,y,w,h);
+  var wx=-view.x/view.k, wy=-view.y/view.k, ww=cssW/view.k, wh=cssH/view.k;
+  var rx=x+wx/MAPW*w, ry=y+wy/MAPH*h, rw=ww/MAPW*w, rh=wh/MAPH*h;
+  ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.2;
+  ctx.strokeRect(rx,ry,rw,rh);
+  ctx.restore();
 }
 
 /* ---------- caméra ---------- */
@@ -750,6 +782,7 @@ function draw(now){
     }
   }
   drawBoats(now);
+  drawMini();
 }
 
 function drawBoats(now){
