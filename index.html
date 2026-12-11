@@ -904,6 +904,20 @@ function drawBoats(now){
       ctx.stroke();
     }
     var col=PAL[b.slot-1]?PAL[b.slot-1].hex:'#fff';
+    var tgt=provs[b.target];
+    if(tgt){
+      var ex=view.x+tgt.cx*view.k, ey=view.y+tgt.cy*view.k;
+      ctx.save();
+      ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=1;ctx.setLineDash([2,6]);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+      ctx.setLineDash([]);
+      var ph=((now/900)+((b.id||0)%7)/7)%1;
+      ctx.globalAlpha=0.5*(1-ph);ctx.strokeStyle=col;ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.arc(ex,ey,6+ph*13,0,6.2832);ctx.stroke();
+      ctx.globalAlpha=0.9;ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.arc(ex,ey,5,0,6.2832);ctx.stroke();
+      ctx.restore();
+    }
     var L=10+Math.min(7,view.k*3), W=L*0.46;
     ctx.save();ctx.translate(x,y);ctx.rotate(ang);
     ctx.beginPath();
