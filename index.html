@@ -139,6 +139,7 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
       <div class="tchip" id="armyChip" title="Tes soldats">â 0</div>
       <div id="clock">00:00</div>
       <button class="iconbtn" id="btnSound" title="Son">ð</button>
+      <button class="iconbtn" id="btnMine" title="Recentrer sur mon territoire">&#9678;</button>
       <button class="iconbtn" id="btnFit" title="Voir toute la carte">â¤¢</button>
     </div>
   </header>
@@ -653,6 +654,21 @@ function zoomAt(px,py,factor){
   view.k=clamp(view.k*factor,0.14,5);
   view.x=px-wx*view.k;view.y=py-wy*view.k;
   userZoomed=true;clampView();
+}
+function focusMine(){
+  if(!started||mySlot<=0)return;
+  var sx=0,sy=0,n=0,y,x;
+  for(y=0;y<ROWS;y++)for(x=0;x<COLS;x++){
+    var pp=y*COLS+x;
+    if(cells[pp]<0||own[cells[pp]]!==mySlot)continue;
+    sx+=x*CELL+CELL/2;sy+=y*CELL+CELL/2;n++;
+  }
+  if(!n)return;
+  view.k=clamp(view.k<0.95?1.05:view.k,0.14,3);
+  view.x=cssW/2-(sx/n)*view.k;
+  view.y=cssH/2-(sy/n)*view.k;
+  userZoomed=true;clampView();updateHint();
+  flashHint('Recentr\u00e9 sur ton territoire.');
 }
 function resize(){
   var r=stage.getBoundingClientRect();
@@ -2049,6 +2065,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-sp]'),function(b){
   });
 });
 $('btnFit').addEventListener('click',function(){userZoomed=false;fitView();});
+$('btnMine').addEventListener('click',focusMine);
 $('btnSound').addEventListener('click',function(){
   soundOn=!soundOn;
   this.textContent=soundOn?'ð':'ð';
@@ -2069,7 +2086,14 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
     if(overlay.classList.contains('show'))closeOverlay();else $('btnMenu').click();
   }
-  if(e.code==='Space'&&started&&!over){e.preventDefault();paused=!paused;syncSpeedButtons();updateHint();}
+  var tg=e.target&&e.target.tagName;
+  if(tg==='INPUT'||tg==='TEXTAREA')return;
+  if(e.code==='Space'&&started&&!over){e.preventDefault();paused=!paused;syncSpeedButtons();updateHint();return;}
+  if(!started||over)return;
+  if(e.key==='c'||e.key==='C'){focusMine();}
+  else if(e.key==='+'||e.key==='='){zoomAt(cssW/2,cssH/2,1.25);updateHint();}
+  else if(e.key==='-'||e.key==='_'){zoomAt(cssW/2,cssH/2,0.8);updateHint();}
+  else if(e.key==='0'){userZoomed=false;fitView();updateHint();}
 });
 
 /* ---------- dÃ©marrage ---------- */
