@@ -522,6 +522,27 @@ function drawMini(){
   ctx.restore();
 }
 
+function drawLabels(){
+  if(view.k<0.5)return;
+  var drawn=0;
+  ctx.save();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='700 10px -apple-system,Segoe UI,Roboto,sans-serif';
+  for(var i=0;i<provs.length&&drawn<60;i++){
+    var p=provs[i];
+    if(!p||p.cells.length<18)continue;
+    var sx=p.cx*view.k+view.x, sy=p.cy*view.k+view.y;
+    if(sx<-40||sy<-20||sx>cssW+40||sy>cssH+20)continue;
+    ctx.lineWidth=2.5;
+    ctx.strokeStyle='rgba(255,255,255,.55)';
+    ctx.strokeText(p.name,sx,sy);
+    ctx.fillStyle='rgba(15,23,42,.62)';
+    ctx.fillText(p.name,sx,sy);
+    drawn++;
+  }
+  ctx.restore();
+}
+
 /* ---------- caméra ---------- */
 function fitView(){
   var k=Math.min((cssW-12)/MAPW,(cssH-12)/MAPH);
@@ -790,6 +811,7 @@ function draw(now){
     }
   }
   drawBoats(now);
+  drawLabels();
   drawMini();
 }
 
