@@ -49,7 +49,7 @@ button:disabled{opacity:.45;cursor:default}
 button.on{background:var(--red);border-color:var(--red);color:#fff}
 button.primary{background:linear-gradient(180deg,#f0524a,#c9271d);border-color:#ff7b70;font-weight:650}
 button.primary:hover{background:linear-gradient(180deg,#f8665e,#d32e23)}
-.iconbtn svg,.tchip svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn svg,.tchip svg,#btnPause svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tchip svg{flex:0 0 auto}
 .iconbtn{width:32px;height:32px;min-height:0;padding:0;border-radius:9px;font-size:14px;line-height:1;display:grid;place-items:center}
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#050a12}
@@ -77,6 +77,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;heigh
 input[type=range]::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#fff}
 .buttonrow{display:flex;gap:6px}
 .buttonrow button{flex:1;padding:8px 6px;font-size:13px}
+#btnPause{display:grid;place-items:center}
 .buttonrow #btnMenu{flex:0 0 34%;}
 .overlay{position:fixed;inset:0;display:none;place-items:center;padding:14px;z-index:50;overflow:auto;
   background:rgba(3,7,14,.74);backdrop-filter:blur(9px)}
@@ -126,11 +127,22 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
 @media (max-width:520px){
   .brand{font-size:11px;letter-spacing:.08em}
   .pchip{padding:3px 7px;font-size:11px}
-  .tools .iconbtn svg,.tchip svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tchip svg{flex:0 0 auto}
-.iconbtn{width:30px;height:30px}
+  header{flex-wrap:wrap;gap:5px 6px;padding:6px 8px}
+  .tools{margin-left:auto}
+  .tools .tchip{padding:3px 6px}
+  .iconbtn{width:30px;height:30px}
+  #legend{order:3;flex:1 0 100%}
+  #clock{display:none}
+  .hint{white-space:normal;width:max-content;border-radius:12px;line-height:1.35}
   .card{padding:18px 16px;border-radius:16px}
   .card h2{font-size:21px}
+}
+@media (max-height:500px){
+  footer{flex-direction:row;align-items:center;gap:12px;padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  .ratiorow{flex:1;min-width:0}
+  .ratiorow span{display:none}
+  .buttonrow{flex:1}
+  header{padding:4px 10px}
 }
 </style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23070a12'/><rect x='3' y='3' width='58' height='58' rx='12' fill='none' stroke='%237ef7d8' stroke-width='3'/><text x='32' y='46' font-family='Segoe UI,Arial,sans-serif' font-size='36' font-weight='700' fill='%237ef7d8' text-anchor='middle'>G</text></svg>">
@@ -173,7 +185,7 @@ input[type=text]:focus,input:not([type]):focus{border-color:rgba(239,68,68,.7)}
 </div>
 <div class="overlay show" id="overlay"><div class="card" id="card"></div></div>
 <noscript><div style="position:fixed;inset:0;display:grid;place-items:center;background:#070c16;color:#fff">Active JavaScript pour jouer.</div></noscript>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -588,7 +600,7 @@ function buildMini(){
   }
 }
 function miniRect(){
-  var w=Math.min(140,Math.max(96,cssW*0.26));
+  var w=Math.min(140,Math.max(96,cssW*0.26),Math.max(64,cssH*0.45));
   return {x:cssW-w-10,y:10,w:w,h:w*ROWS/COLS};
 }
 function drawMini(){
@@ -621,6 +633,7 @@ function drawMini(){
   var wx=-view.x/view.k, wy=-view.y/view.k, ww=cssW/view.k, wh=cssH/view.k;
   var rx=x+wx/MAPW*w, ry=y+wy/MAPH*h, rw=ww/MAPW*w, rh=wh/MAPH*h;
   ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.strokeRect(rx,ry,rw,rh);
   ctx.restore();
 }
@@ -695,6 +708,10 @@ function focusMine(){
   view.y=cssH/2-(sy/n)*view.k;
   userZoomed=true;clampView();updateHint();
   flashHint('Recentr\u00e9 sur ton territoire.');
+}
+function frameStart(){
+  userZoomed=false;fitView();
+  if(view.k<0.7){focusMine();hintHold=0;clearTimeout(hintTimer);updateHint();}
 }
 function resize(){
   var r=stage.getBoundingClientRect();
@@ -2075,7 +2092,7 @@ function onHostData(d){
     players=d.players||players;
     buildWorld(d.seed>>>0);
     started=true;over=false;paused=false;gameTime=0;selected=-1;
-    closeOverlay();updateHud();
+    closeOverlay();updateHud();frameStart();
   }else if(d.t==='s'){
     applyState(d);
   }else if(d.t==='mg'){
@@ -2117,7 +2134,7 @@ function startSolo(){
   try{qSeed=parseInt(new URLSearchParams(location.search).get('seed'),10)||0;}catch(e){}
   buildWorld(qSeed||((Math.random()*1e9)|0));
   syncSpeedButtons();
-  closeOverlay();updateHud();updateHint();
+  closeOverlay();updateHud();updateHint();frameStart();
   toast('À toi de jouer');
 }
 function startMatch(){
@@ -2132,7 +2149,7 @@ function startMatch(){
   mySlot=1;
   buildWorld((Math.random()*1e9)|0);
   started=true;over=false;paused=false;selected=-1;
-  closeOverlay();updateHud();updateHint();
+  closeOverlay();updateHud();updateHint();frameStart();
   broadcast({t:'start',seed:seed,players:pubPlayers()});
   toast('La partie commence');
 }
